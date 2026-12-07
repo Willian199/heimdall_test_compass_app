@@ -1,6 +1,6 @@
 # Heimdall Test Compass App
 
-Cópia independente do exemplo **Compass**, usado no [estudo oficial de arquitetura do Flutter](https://docs.flutter.dev/app-architecture/case-study).
+Fork parcial sincronizável do exemplo **Compass**, usado no [estudo oficial de arquitetura do Flutter](https://docs.flutter.dev/app-architecture/case-study).
 
 Este repositório será usado como aplicação de referência para desenvolver e validar um plugin de regras de arquitetura para o [Heimdall Test](https://github.com/Willian199/heimdall_test). O plugin ainda não está implementado aqui.
 
