@@ -1,0 +1,46 @@
+name: Validate Compass
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Commit to validate after an upstream sync
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Resolve workspace dependencies
+        run: flutter pub get
+      - name: Analyze app
+        working-directory: app
+        run: flutter analyze --no-pub
+      - name: Test app
+        working-directory: app
+        run: flutter test --no-pub
+      - name: Analyze server
+        working-directory: server
+        run: dart analyze
+      - name: Test server
+        working-directory: server
+        run: dart test

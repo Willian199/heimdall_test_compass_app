@@ -1,0 +1,133 @@
+name: Sync Compass upstream
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-compass-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      changed: ${{ steps.prepare.outputs.changed }}
+      conflicts: ${{ steps.prepare.outputs.conflicts }}
+      commit: ${{ steps.publish.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Extract and merge only Compass history
+        id: prepare
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git remote add flutter-samples https://github.com/flutter/samples.git
+          git config remote.flutter-samples.promisor true
+          git config remote.flutter-samples.partialclonefilter blob:none
+          git fetch --filter=blob:none --no-tags flutter-samples main:refs/remotes/flutter-samples/main
+          upstream_sha=$(git rev-parse refs/remotes/flutter-samples/main)
+          echo "upstream_sha=$upstream_sha" >> "$GITHUB_OUTPUT"
+          git subtree split --prefix=compass_app refs/remotes/flutter-samples/main --branch=compass-incoming
+
+          if git merge-base --is-ancestor compass-incoming main; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            echo 'Compass already includes all upstream commits. No PR needed.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Materialize only historical Compass blobs before pushing the split.
+          mapfile -t missing < <(git rev-list --objects --missing=print compass-incoming | sed -n 's/^?//p')
+          if (( ${#missing[@]} )); then
+            printf '%s\n' "${missing[@]}" | git fetch --no-tags flutter-samples --stdin
+          fi
+
+          git checkout -b sync/compass-upstream main
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
+          if git merge --no-ff --no-edit compass-incoming; then
+            echo 'conflicts=false' >> "$GITHUB_OUTPUT"
+          else
+            if [[ -z "$(git diff --name-only --diff-filter=U)" ]]; then
+              echo 'Merge failed without resolvable file conflicts.' >&2
+              exit 1
+            fi
+            git merge --abort
+            # Let GitHub show normal merge conflicts in the update PR.
+            git checkout -B sync/compass-upstream compass-incoming
+            echo 'conflicts=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Set up Flutter for dependency refresh
+        if: steps.prepare.outputs.changed == 'true' && steps.prepare.outputs.conflicts == 'false'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Refresh lockfile and generated plugin registration
+        if: steps.prepare.outputs.changed == 'true' && steps.prepare.outputs.conflicts == 'false'
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter pub get
+          git add --update
+          if ! git diff --cached --quiet; then
+            git commit -m 'chore: refresh dependencies after Compass upstream merge'
+          fi
+      - name: Publish or update the upstream PR
+        id: publish
+        if: steps.prepare.outputs.changed == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPSTREAM_SHA: ${{ steps.prepare.outputs.upstream_sha }}
+          HAS_CONFLICTS: ${{ steps.prepare.outputs.conflicts }}
+        run: |
+          set -euo pipefail
+          branch=sync/compass-upstream
+          previous=$(git ls-remote --heads origin "refs/heads/$branch" | cut -f1)
+          git push --force-with-lease="refs/heads/$branch:$previous" origin "HEAD:refs/heads/$branch"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          body_file="$RUNNER_TEMP/compass-upstream-pr.md"
+          cat > "$body_file" <<EOF
+          Updates only the Compass sample from flutter/samples.
+
+          Source: https://github.com/flutter/samples/tree/$UPSTREAM_SHA/compass_app
+
+          Original Compass commits and authors are preserved. Changes to other sample apps are excluded. Standalone workspace and Heimdall changes are retained by the merge when there are no conflicts.
+
+          Merge this PR with a merge commit to retain upstream ancestry for future updates.
+          EOF
+          if [[ "$HAS_CONFLICTS" == true ]]; then
+            printf '\nThis update has merge conflicts. Resolve them in this PR before merging; fork changes have not been automatically discarded.\n' >> "$body_file"
+          fi
+          pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
+          if [[ -z "$pr" ]]; then
+            gh pr create --base main --head "$branch" --title 'chore: sync Compass with flutter/samples' --body-file "$body_file"
+            pr=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number')
+          else
+            gh pr edit "$pr" --body-file "$body_file"
+          fi
+          gh pr view "$pr" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$HAS_CONFLICTS" == true ]]; then
+            echo 'Resolve merge conflicts in the PR; main was not modified.' >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  validate-update:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true' && needs.sync.outputs.conflicts == 'false'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/validate.yml
+    with:
+      ref: ${{ needs.sync.outputs.commit }}

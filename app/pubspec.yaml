@@ -27,8 +27,6 @@ dependencies:
   shared_preferences: ^2.3.5
 
 dev_dependencies:
-  analysis_defaults:
-    path: ../../analysis_defaults
   flutter_test:
     sdk: flutter
   mocktail_image_network: ^1.2.0

@@ -1,59 +1,96 @@
-# compass_app
+# Heimdall Test Compass App
 
-The Compass sample application is an app that helps users build and book
-itineraries for trips. It’s a robust sample application with many features, routes, and screens. The app communicates
-with an HTTP server, has development and production environments, brand-specific styling, and high test coverage. In
-these ways and more, it simulates a real-world, feature rich Flutter application.
+Cópia independente do exemplo **Compass**, usado no [estudo oficial de arquitetura do Flutter](https://docs.flutter.dev/app-architecture/case-study).
 
-The code in this application is used for explaining architecture in a Flutter application.
+Este repositório será usado como aplicação de referência para desenvolver e validar um plugin de regras de arquitetura para o [Heimdall Test](https://github.com/Willian199/heimdall_test). O plugin ainda não está implementado aqui.
 
-![compass app splash screen](./docs/Global%20—%20Splash.png)
-![compass app activities screen](./docs/Legacy%20—%20Activities.png)
-![compass app home screen](./docs/Legacy%20—%20Home.png)
-![compass app booking screen](./docs/Legacy%20—%20Book.png)
+O recorte contém somente `compass_app/` de [`flutter/samples`](https://github.com/flutter/samples/tree/main/compass_app), com o histórico dessa pasta, mais os avisos legais e as configurações necessárias para executá-lo de forma independente. Os demais exemplos não fazem parte deste repositório. Trata-se de um repositório derivado independente, sem vínculo de fork na interface do GitHub.
 
-The Compass app was originally [designed and built by the Firebase GenKit team](https://developers.googleblog.com/en/how-firebase-genkit-helped-add-ai-to-our-compass-app/).
+## Estrutura
 
-## Running the app
+- `app/`: aplicativo Flutter, testes unitários, testes de widgets e testes de integração.
+- `server/`: servidor Dart de demonstração para o ambiente staging.
+- `docs/`: imagens do exemplo e registro da origem em [UPSTREAM.md](docs/UPSTREAM.md).
 
-This app contains multiple environments.
+A estrutura e o código arquitetural do aplicativo foram preservados. O pacote Flutter continua se chamando `compass_app`.
 
-* Development environment - This environment uses data from a JSON file, which is stored in the `assets` directory, and simulates developing locally.
+## Atualizar pelo GitHub
 
-```bash 
-$ cd app
-$ flutter run --target lib/main_development.dart
+1. Abra [Actions → Sync Compass upstream](https://github.com/Willian199/heimdall_test_compass_app/actions/workflows/sync-upstream.yml).
+2. Clique em **Run workflow**, na branch `main`.
+3. Se houver novidades em `flutter/samples/compass_app`, revise e faça merge do PR criado pela automação.
+
+Nenhuma extração ou configuração local é necessária. O workflow preserva o histórico do Compass, mescla as mudanças com as adaptações deste projeto, atualiza o lockfile e executa a análise e os testes. Se já estiver atualizado, nenhum PR é aberto.
+
+Conflitos reais de código aparecem no PR para resolução normal pelo GitHub. A automação nunca altera `main` diretamente. A branch `sync/compass-upstream` é gerenciada pela automação; faça alterações próprias em outras branches.
+
+Use **Create a merge commit** ao incorporar atualizações. As opções de squash e rebase ficam desabilitadas neste repositório para preservar a ancestralidade necessária às próximas sincronizações.
+
+O GitHub não oferece fork nativo de subpasta: o botão **Sync fork** exigiria incluir todo o monorepo. Este fork parcial usa o workflow acima para manter somente o Compass sincronizável pelo GitHub.
+
+## Preparação
+
+Use Flutter com Dart compatível com `^3.14.0-0`, como Flutter 3.50.2 / Dart 3.14.2.
+
+Na raiz deste repositório:
+
+```sh
+flutter pub get
 ```
 
-* Staging environment - This environment uses an HTTP server to get data, simulating a real app experience. This is a "dummy" server, that has endpoints that simply return fake data. The server can be found in the `compass_app/server` directory. You need to run the server locally before running the Flutter application.
+O workspace Dart contém apenas `app` e `server`; as dependências de ambos são resolvidas juntas.
 
-```bash
-$ cd server
-$ dart run
-# => Server listening on port 8080
- 
-$ cd ../compass_app/app
-$ flutter run --target lib/main_staging.dart 
-```
+## Executar com dados locais
 
-## Integration Tests
-
-Integration tests must be run from the `app` directory.
-
-**Integration tests with local data**
-
-```bash
+```sh
 cd app
-$ flutter test integration_test/app_local_data_test.dart
+flutter run --target lib/main_development.dart
 ```
 
-**Integration tests with background server and remote data**
+Esse ambiente usa os arquivos JSON de `app/assets/` e dispensa o servidor.
 
-```bash
+## Executar com o servidor
+
+Em um terminal:
+
+```sh
+cd server
+dart run bin/compass_server.dart
+```
+
+Em outro terminal, partindo da raiz:
+
+```sh
 cd app
-$ flutter test integration_test/app_server_data_test.dart
+flutter run --target lib/main_staging.dart
 ```
 
-Running the tests together with `flutter test integration_test` will fail.
-See: https://github.com/flutter/flutter/issues/101031
+O servidor usa a porta 8080 por padrão. O cliente usa `localhost`; em emuladores ou dispositivos físicos pode ser necessário ajustar o host em `app/lib/data/services/api/api_client.dart` e `auth_api_client.dart`.
 
+## Verificação
+
+Partindo da raiz:
+
+```sh
+cd app
+flutter analyze
+flutter test
+cd ../server
+dart analyze
+dart test
+```
+
+Os testes de integração exigem um dispositivo compatível. Execute cada suíte separadamente, a partir de `app/`:
+
+```sh
+flutter test integration_test/app_local_data_test.dart
+flutter test integration_test/app_server_data_test.dart
+```
+
+A suíte remota inicia o servidor automaticamente e depende da pasta irmã `server/`. O exemplo original orienta não executar as duas suítes juntas; veja [flutter/flutter#101031](https://github.com/flutter/flutter/issues/101031).
+
+## Origem e licença
+
+Código original: equipe Flutter e colaboradores de [`flutter/samples`](https://github.com/flutter/samples). O Compass foi originalmente [criado pela equipe Firebase GenKit](https://developers.googleblog.com/en/how-firebase-genkit-helped-add-ai-to-our-compass-app/).
+
+Os arquivos [LICENSE](LICENSE), [AUTHORS](AUTHORS) e [PATENTS](PATENTS), assim como os cabeçalhos dos arquivos originais, foram preservados. Este projeto não é um produto oficial do Flutter ou do Google.
