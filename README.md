@@ -1,75 +1,75 @@
 # Heimdall Test Compass App
 
-Fork parcial sincronizável do exemplo **Compass**, usado no [estudo oficial de arquitetura do Flutter](https://docs.flutter.dev/app-architecture/case-study).
+A synchronizable partial fork of **Compass**, the sample used in Flutter's [official architecture case study](https://docs.flutter.dev/app-architecture/case-study).
 
-Este repositório será usado como aplicação de referência para desenvolver e validar um plugin de regras de arquitetura para o [Heimdall Test](https://github.com/Willian199/heimdall_test). O plugin ainda não está implementado aqui.
+This repository provides a reference application for developing and validating an architecture rules plugin for [Heimdall Test](https://github.com/Willian199/heimdall_test). The plugin has not been implemented here yet.
 
-O recorte contém somente `compass_app/` de [`flutter/samples`](https://github.com/flutter/samples/tree/main/compass_app), com o histórico dessa pasta, mais os avisos legais e as configurações necessárias para executá-lo de forma independente. Os demais exemplos não fazem parte deste repositório. Trata-se de um repositório derivado independente, sem vínculo de fork na interface do GitHub.
+It contains only `compass_app/` from [`flutter/samples`](https://github.com/flutter/samples/tree/main/compass_app), including that directory's history, plus the legal notices and configuration needed to run it independently. Other samples are excluded. This is an independent derived repository, without a native GitHub fork relationship.
 
-## Estrutura
+## Structure
 
-- `app/`: aplicativo Flutter, testes unitários, testes de widgets e testes de integração.
-- `server/`: servidor Dart de demonstração para o ambiente staging.
-- `docs/`: imagens do exemplo e registro da origem em [UPSTREAM.md](docs/UPSTREAM.md).
+- `app/`: Flutter application, unit tests, widget tests, and integration tests.
+- `server/`: Dart demonstration server for the staging environment.
+- `docs/`: sample screenshots and provenance recorded in [UPSTREAM.md](docs/UPSTREAM.md).
 
-A estrutura e o código arquitetural do aplicativo foram preservados. O pacote Flutter continua se chamando `compass_app`.
+The application's structure and architecture code have been preserved. The Flutter package is still named `compass_app`.
 
-## Atualizar pelo GitHub
+## Updating through GitHub
 
-1. Abra [Actions → Sync Compass upstream](https://github.com/Willian199/heimdall_test_compass_app/actions/workflows/sync-upstream.yml).
-2. Clique em **Run workflow**, na branch `main`.
-3. Se houver novidades em `flutter/samples/compass_app`, revise e faça merge do PR criado pela automação.
+1. Open [Actions → Sync Compass upstream](https://github.com/Willian199/heimdall_test_compass_app/actions/workflows/sync-upstream.yml).
+2. Click **Run workflow** on the `main` branch.
+3. If `flutter/samples/compass_app` has new commits, review and merge the pull request created by the workflow.
 
-Nenhuma extração ou configuração local é necessária. O workflow preserva o histórico do Compass, mescla as mudanças com as adaptações deste projeto, atualiza o lockfile e executa a análise e os testes. Se já estiver atualizado, nenhum PR é aberto.
+No local extraction or configuration is required. The workflow preserves Compass history, merges upstream changes with this project's adaptations, refreshes the lockfile, and runs analysis and tests. If the repository is already up to date, it does not open a pull request.
 
-Conflitos reais de código aparecem no PR para resolução normal pelo GitHub. A automação nunca altera `main` diretamente. A branch `sync/compass-upstream` é gerenciada pela automação; faça alterações próprias em outras branches.
+Code conflicts appear in the pull request for normal resolution through GitHub. The workflow never modifies `main` directly. The `sync/compass-upstream` branch is managed by the workflow; use other branches for your own changes.
 
-Use **Create a merge commit** ao incorporar atualizações. As opções de squash e rebase ficam desabilitadas neste repositório para preservar a ancestralidade necessária às próximas sincronizações.
+Use **Create a merge commit** when merging updates. Squash and rebase merging are disabled in this repository to preserve the ancestry needed for subsequent synchronizations.
 
-O GitHub não oferece fork nativo de subpasta: o botão **Sync fork** exigiria incluir todo o monorepo. Este fork parcial usa o workflow acima para manter somente o Compass sincronizável pelo GitHub.
+GitHub does not support native forks of subdirectories: its **Sync fork** button would require including the entire monorepo. This partial fork uses the workflow above to keep only Compass synchronizable through GitHub.
 
-## Preparação
+## Setup
 
-Use Flutter com Dart compatível com `^3.14.0-0`, como Flutter 3.50.2 / Dart 3.14.2.
+Use Flutter with a Dart SDK compatible with `^3.14.0-0`, such as Flutter 3.50.2 / Dart 3.14.2.
 
-Na raiz deste repositório:
+From the repository root:
 
 ```sh
 flutter pub get
 ```
 
-O workspace Dart contém apenas `app` e `server`; as dependências de ambos são resolvidas juntas.
+The Dart workspace contains only `app` and `server`; dependencies for both packages are resolved together.
 
-## Executar com dados locais
+## Running with local data
 
 ```sh
 cd app
 flutter run --target lib/main_development.dart
 ```
 
-Esse ambiente usa os arquivos JSON de `app/assets/` e dispensa o servidor.
+This environment uses the JSON files in `app/assets/` and does not require the server.
 
-## Executar com o servidor
+## Running with the server
 
-Em um terminal:
+In one terminal:
 
 ```sh
 cd server
 dart run bin/compass_server.dart
 ```
 
-Em outro terminal, partindo da raiz:
+In another terminal, starting from the repository root:
 
 ```sh
 cd app
 flutter run --target lib/main_staging.dart
 ```
 
-O servidor usa a porta 8080 por padrão. O cliente usa `localhost`; em emuladores ou dispositivos físicos pode ser necessário ajustar o host em `app/lib/data/services/api/api_client.dart` e `auth_api_client.dart`.
+The server uses port 8080 by default. The client connects to `localhost`; emulators or physical devices may require a different host in `app/lib/data/services/api/api_client.dart` and `auth_api_client.dart`.
 
-## Verificação
+## Validation
 
-Partindo da raiz:
+Starting from the repository root:
 
 ```sh
 cd app
@@ -80,17 +80,17 @@ dart analyze
 dart test
 ```
 
-Os testes de integração exigem um dispositivo compatível. Execute cada suíte separadamente, a partir de `app/`:
+Integration tests require a compatible device. Run each suite separately from `app/`:
 
 ```sh
 flutter test integration_test/app_local_data_test.dart
 flutter test integration_test/app_server_data_test.dart
 ```
 
-A suíte remota inicia o servidor automaticamente e depende da pasta irmã `server/`. O exemplo original orienta não executar as duas suítes juntas; veja [flutter/flutter#101031](https://github.com/flutter/flutter/issues/101031).
+The remote suite starts the server automatically and requires the sibling `server/` directory. The original sample advises against running both suites together; see [flutter/flutter#101031](https://github.com/flutter/flutter/issues/101031).
 
-## Origem e licença
+## Origin and license
 
-Código original: equipe Flutter e colaboradores de [`flutter/samples`](https://github.com/flutter/samples). O Compass foi originalmente [criado pela equipe Firebase GenKit](https://developers.googleblog.com/en/how-firebase-genkit-helped-add-ai-to-our-compass-app/).
+Original code: the Flutter team and contributors to [`flutter/samples`](https://github.com/flutter/samples). Compass was originally [created by the Firebase GenKit team](https://developers.googleblog.com/en/how-firebase-genkit-helped-add-ai-to-our-compass-app/).
 
-Os arquivos [LICENSE](LICENSE), [AUTHORS](AUTHORS) e [PATENTS](PATENTS), assim como os cabeçalhos dos arquivos originais, foram preservados. Este projeto não é um produto oficial do Flutter ou do Google.
+The [LICENSE](LICENSE), [AUTHORS](AUTHORS), and [PATENTS](PATENTS) files, along with the original file headers, have been preserved. This project is not an official Flutter or Google product.
